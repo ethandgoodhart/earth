@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040a16;color:#e4f4ff;font:14px system-ui,sans-serif}main{max-width:1300px;margin:auto;min-height:100svh;display:grid;grid-template-columns:1fr 270px}section{position:relative;min-width:0;background:radial-gradient(ellipse at 50% 48%,#142c48,#070f21 57%,#040a16 83%)}canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:absolute;pointer-events:none;left:26px}header{top:22px}footer{bottom:22px}small,footer,label{font:10px ui-monospace,monospace;letter-spacing:.15em;color:#8fb5ca;text-transform:uppercase}h1{margin:4px 0;font-size:clamp(25px,4vw,43px);font-weight:400;letter-spacing:-.06em}aside{padding:25px 22px;align-self:center;border-left:1px solid #1c3348}h2{font-size:21px;margin:6px 0 20px;font-weight:500}label{display:block;margin:12px 0 5px}select,button{font:inherit;color:inherit;background:#101e31;border:1px solid #2b455a;border-radius:7px;padding:9px}select{width:100%;color-scheme:dark}button{cursor:pointer}button:hover{border-color:#66e0fd}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid #66e0fd;outline-offset:2px}output{display:block;color:#ffd695;font-size:31px;letter-spacing:-.055em;margin-top:14px}p{font-size:12px;color:#9db5c8;line-height:1.5;margin:4px 0 14px}.controls{display:flex;gap:6px}.pip{color:#70eaff}.badge{color:#ffd695}@media(max-width:670px){main{display:block}section{height:clamp(330px,59svh,530px)}aside{border-left:0;border-top:1px solid #1c3348;padding:15px 20px}header,footer{left:18px}h2{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<main>
+<section>
+<canvas id="map" tabindex="0" aria-label="Rotatable globe. Drag or use the arrow keys to rotate. Choose hubs on the map or in the route planner."></canvas>
+<header><small><span class="pip">◈</span> &nbsp; Orbital atlas / 01</small><h1>Night Atlas</h1></header>
+<footer>Drag to orbit &nbsp;·&nbsp; Tap a hub</footer>
+</section>
+<aside>
+<small class="badge">● &nbsp; Route explorer</small>
+<h2>Between two cities</h2>
+<label for="origin">01 / Departure</label><select id="origin"></select>
+<label for="dest">02 / Arrival</label><select id="dest"></select>
+<output id="distance" aria-live="polite"></output>
+<p>Great-circle distance, not flown mileage.<br>Background routes are illustrative.</p>
+<div class="controls"><button id="fit">Center route</button><button id="swap" aria-label="Swap departure and arrival">⇄</button></div>
+<p id="status" aria-live="polite"></p>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('map'),g=c.getContext('2d'),o=$('origin'),d=$('dest'),rad=Math.PI/180;
+const cities=[
+['JFK','New York',40.6413,-73.7781],['LHR','London',51.47,-.4543],['LAX','Los Angeles',33.9425,-118.408],['MEX','Mexico City',19.436,-99.072],['GRU','São Paulo',-23.4356,-46.473],['EZE','Buenos Aires',-34.822,-58.536],['CDG','Paris',49.0097,2.5479],['CAI','Cairo',30.112,31.4],['JNB','Johannesburg',-26.139,28.246],['DXB','Dubai',25.253,55.365],['DEL','Delhi',28.556,77.1],['SIN','Singapore',1.3644,103.9915],['HND','Tokyo',35.5494,139.7798],['SYD','Sydney',-33.946,151.177],['HNL','Honolulu',21.319,-157.922],['ANC','Anchorage',61.174,-149.996],['NBO','Nairobi',-1.319,36.928]];
+function point(lat,lon){lat*=rad;lon*=rad;return [Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)]}
+const v=cities.map(a=>point(a[2],a[3])),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(a,b))));
+cities.forEach(([code,city],i)=>{for(const s of [o,d])s.add(new Option(city+' · '+code,i))});o.value=0;d.value=1;
+const outlines=[
+[[-168,66],[-156,72],[-136,70],[-119,75],[-91,74],[-74,81],[-61,76],[-77,61],[-63,58],[-53,48],[-68,45],[-80,32],[-80,25],[-90,29],[-97,25],[-92,19],[-84,21],[-86,15],[-78,8],[-83,9],[-97,16],[-106,23],[-117,32],[-125,49],[-132,55],[-151,58],[-165,54]],
+[[-81,9],[-71,12],[-60,8],[-51,4],[-35,-6],[-43,-23],[-54,-33],[-65,-56],[-73,-49],[-76,-27],[-81,-6]],
+[[-74,78],[-60,83],[-24,82],[-17,74],[-42,59],[-54,63]],
+[[-17,15],[-16,26],[-6,36],[11,37],[24,32],[34,31],[43,12],[51,11],[41,-13],[35,-24],[19,-35],[12,-27],[12,-7],[4,5],[-9,5]],
+[[-10,36],[-10,44],[4,50],[10,55],[5,60],[19,71],[42,69],[57,70],[73,74],[100,77],[127,73],[151,72],[178,68],[171,59],[155,61],[161,52],[142,53],[130,42],[122,39],[121,28],[110,20],[106,11],[103,1],[98,6],[97,17],[89,22],[80,8],[73,17],[68,24],[60,25],[52,15],[43,13],[37,28],[29,41],[20,40],[14,45],[13,39],[7,44],[1,42],[-1,37]],
+[[112,-22],[124,-15],[135,-12],[141,-17],[144,-11],[153,-26],[151,-36],[147,-39],[130,-32],[115,-35]],
+[[130,32],[136,35],[141,42],[145,44],[143,37],[135,33]], [[-8,50],[-5,58],[0,57],[2,51]],[[48,-13],[51,-16],[45,-26],[43,-23]],[[95,5],[105,-1],[116,-6],[119,-9],[108,-8],[99,-4]],[[113,-1],[117,7],[119,1],[116,-4]],[[166,-46],[175,-39],[178,-37],[176,-42],[170,-46]]
+];
+function inside(x,y,p){let ok=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,w]=p[j];if((b>y)!==(w>y)&&x<(u-a)*(y-b)/(w-b)+a)ok=!ok}return ok}
+let dots=[],seed=27;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+for(let lat=-87;lat<=87;lat+=1.75){let step=1.75/Math.cos(lat*rad);for(let lon=-179+rnd()*step;lon<180;lon+=step){let land=lat< -74+3*Math.cos(lon*rad*3)||outlines.some(p=>inside(lon,lat,p));if(land||rnd()<.17)dots.push([point(lat,lon),land,rnd()])}}
+let stars=Array.from({length:125},()=>[rnd(),rnd(),rnd()]);
+let W,H,R,X,Y,yaw=0,pitch=0,shown=[],next=0,drag;
+function project([x,y,z],h=1){let a=x*Math.cos(yaw)-z*Math.sin(yaw),b=x*Math.sin(yaw)+z*Math.cos(yaw),q=b*Math.cos(pitch)+y*Math.sin(pitch);return [X+R*h*a,Y-R*h*(y*Math.cos(pitch)-b*Math.sin(pitch)),q,q>0||h*h*(1-q*q)>1]}
+function path(i,j){let a=v[i],b=v[j],n=angle(a,b),s=Math.sin(n);return Array.from({length:65},(_,k)=>{let t=k/64;return [s?a.map((x,l)=>(x*Math.sin((1-t)*n)+b[l]*Math.sin(t*n))/s):a,1+.17*Math.sin(Math.PI*t)*Math.min(1,n)]})}
+const routes=[[0,2],[0,6],[0,15],[1,4],[1,7],[6,16],[7,9],[9,10],[9,8],[10,11],[11,13],[11,12],[12,14],[14,2],[2,3],[3,4],[4,5],[8,16],[12,15]].map(([i,j])=>path(i,j));
+let selected;
+function sync(){selected=path(+o.value,+d.value);$('distance').textContent=(6371.0088*angle(v[o.value],v[d.value])).toLocaleString('en',{maximumFractionDigits:0})+' km'}
+function center(){let a=v[o.value],b=v[d.value],m=a.map((x,i)=>x+b[i]);yaw=Math.atan2(m[0],m[2]);pitch=Math.atan2(m[1],Math.hypot(m[0],m[2]));draw()}
+function draw(){
+g.clearRect(0,0,W,H);
+for(let [x,y,a] of stars){g.fillStyle=`rgba(147,199,239,${a*.32})`;g.fillRect(x*W,y*H,1,1)}
+let glow=g.createRadialGradient(X-R*.3,Y-R*.3,0,X,Y,R);glow.addColorStop(0,'#142f4a');glow.addColorStop(1,'#081323');
+g.beginPath();g.arc(X,Y,R,0,7);g.fillStyle=glow;g.shadowColor='#238bd2';g.shadowBlur=20;g.fill();g.shadowBlur=0;g.strokeStyle='#38607c';g.stroke();
+for(let [p,land,a] of dots){let [x,y,z]=project(p);if(z<=0)continue;g.fillStyle=`rgba(${land?'94,219,246':'63,129,172'},${(.23+.7*z)*(.54+a*.46)})`;let size=land?.65+z*.9:.8;g.fillRect(x-size/2,y-size/2,size,size)}
+function line(points,hot){g.beginPath();let pen=false;for(let [p,h] of points){let [x,y,z,ok]=project(p,h);if(ok){if(pen)g.lineTo(x,y);else g.moveTo(x,y)}pen=ok}g.lineWidth=hot?2:1;g.strokeStyle=hot?'#ffe0a0':'#eeb76d65';if(hot){g.shadowBlur=10;g.shadowColor='#ff9a45'}g.stroke();g.shadowBlur=0}
+routes.forEach(p=>line(p,false));line(selected,true);
+shown=[];let boxes=[];g.font='10px ui-monospace, monospace';
+let order=v.map((_,i)=>i).sort((a,b)=>Number(b==o.value||b==d.value)-Number(a==o.value||a==d.value));
+for(let i of order){let [x,y,z]=project(v[i]);if(z<.045)continue;let hot=i==o.value||i==d.value;g.fillStyle=hot?'#ffe0a0':'#80ecff';g.beginPath();g.arc(x,y,hot?4:2.5,0,7);g.fill();shown.push([x,y,i]);let tx=x+7,ty=y-6;if(tx+24>W)tx=x-27;if(!boxes.some(([a,b])=>Math.abs(tx-a)<22&&Math.abs(ty-b)<12)){boxes.push([tx,ty]);g.lineWidth=3;g.strokeStyle='#091424';g.strokeText(cities[i][0],tx,ty);g.fillText(cities[i][0],tx,ty)}}
+}
+function resize(){let b=c.getBoundingClientRect(),s=Math.min(devicePixelRatio||1,2);W=b.width;H=b.height;X=W/2;Y=H*.53;R=Math.min(W*.42,H*.365);c.width=W*s;c.height=H*s;g.setTransform(s,0,0,s,0,0);draw()}
+for(let el of [o,d])el.onchange=()=>{sync();center();$('status').textContent=''};
+$('fit').onclick=center;$('swap').onclick=()=>{[o.value,d.value]=[d.value,o.value];sync();draw()};
+c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:yaw,b:pitch,m:false};c.setPointerCapture(e.pointerId)};
+const clamp=x=>Math.max(-1.55,Math.min(1.55,x));
+c.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.m=true;if(drag.m){yaw=drag.a-dx/R;pitch=clamp(drag.b+dy/R);draw()}};
+c.onpointercancel=()=>drag=null;
+c.onpointerup=e=>{if(drag&&!drag.m){let b=c.getBoundingClientRect(),best=16,hub=null;for(let [x,y,i] of shown){let h=Math.min(Math.hypot(e.clientX-b.left-x,e.clientY-b.top-y),Math.hypot(e.clientX-b.left-x-12,e.clientY-b.top-y+6));if(h<best){best=h;hub=i}}if(hub!==null){if(next===0){o.value=hub;next=1;$('status').textContent='Now pick an arrival hub.'}else{d.value=hub;next=0;$('status').textContent='Now pick a departure hub.'}sync();draw()}}drag=null};
+c.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0));draw()};
+sync();let m=v[0].map((x,i)=>x+v[1][i]);yaw=Math.atan2(m[0],m[2]);pitch=.59;resize();new ResizeObserver(resize).observe(c);
+</script>
+</body>
+</html>
