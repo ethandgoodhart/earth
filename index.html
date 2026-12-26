@@ -76,7 +76,8 @@ c.onpointerup=e=>{if(drag&&!drag.m){let b=c.getBoundingClientRect(),best=16,hub=
 c.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0));draw()};
 sync();let m=v[0].map((x,i)=>x+v[1][i]);yaw=Math.atan2(m[0],m[2]);pitch=.59;resize();new ResizeObserver(resize).observe(c);
 
-starfieldd()
+// F centers the route and S swaps it, for keyboards
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const id={f:'fit',s:'swap'}[e.key.toLowerCase()];if(id)document.getElementById(id).click()})
 </script>
 </body>
 </html>
