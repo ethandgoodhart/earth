@@ -75,6 +75,9 @@ c.onpointercancel=()=>drag=null;
 c.onpointerup=e=>{if(drag&&!drag.m){let b=c.getBoundingClientRect(),best=16,hub=null;for(let [x,y,i] of shown){let h=Math.min(Math.hypot(e.clientX-b.left-x,e.clientY-b.top-y),Math.hypot(e.clientX-b.left-x-12,e.clientY-b.top-y+6));if(h<best){best=h;hub=i}}if(hub!==null){if(next===0){o.value=hub;next=1;$('status').textContent='Now pick an arrival hub.'}else{d.value=hub;next=0;$('status').textContent='Now pick a departure hub.'}sync();draw()}}drag=null};
 c.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0));draw()};
 sync();let m=v[0].map((x,i)=>x+v[1][i]);yaw=Math.atan2(m[0],m[2]);pitch=.59;resize();new ResizeObserver(resize).observe(c);
+
+// F centers the route and S swaps it, for keyboards
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const id={f:'fit',s:'swap'}[e.key.toLowerCase()];if(id)document.getElementById(id).click()})
 </script>
 </body>
 </html>
